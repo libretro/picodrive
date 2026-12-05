@@ -495,6 +495,11 @@ static void rcache_free_tmp(int hr);
 #error unsupported arch
 #endif
 
+#ifndef emith_code_rw
+// where the code at ptr is written, if not where it runs
+#define emith_code_rw(ptr)	((void *)(ptr))
+#endif
+
 static const signed char hregs_param[] = PARAM_REGS;
 static const signed char hregs_temp [] = TEMPORARY_REGS;
 static const signed char hregs_saved[] = PRESERVED_REGS;
@@ -858,12 +863,12 @@ static void dr_block_unlink(struct block_link *bl, int emit_jump)
         emith_jump_patch(jump, sh2_drc_dispatcher, &jump);
       } else if (bl->type == BL_LDJMP) { // restore: load pc, jump @dispatcher
         // inlined: @jump load target_pc, far jump to dispatcher
-        memcpy(jump, bl->jdisp, emith_jump_at_size());
+        memcpy(emith_code_rw(jump), bl->jdisp, emith_jump_at_size());
         jsz = emith_jump_at_size();
       } else if (bl->type == BL_JCCBLX) { // jump cond @blx; @blx: load pc, jump
         // via blx: @jump near jumpcc to blx; @blx load target_pc, far jump
         emith_jump_patch(bl->jump, bl->blx, &jump);
-        memcpy(bl->blx, bl->jdisp, emith_jump_at_size());
+        memcpy(emith_code_rw(bl->blx), bl->jdisp, emith_jump_at_size());
         host_instructions_updated(bl->blx, (char *)bl->blx + emith_jump_at_size(), 1);
       } else {
         printf("unknown BL type %d\n", bl->type);
@@ -5226,7 +5231,7 @@ end_op:
   // fill blx backup; do this last to backup final patched code
   for (i = 0; i < block->entry_count; i++)
     for (bl = block->entryp[i].o_links; bl; bl = bl->o_next)
-      memcpy(bl->jdisp, bl->blx ? bl->blx : bl->jump, emith_jump_at_size());
+      memcpy(bl->jdisp, emith_code_rw(bl->blx ? bl->blx : bl->jump), emith_jump_at_size());
 
   ring_alloc(&tcache_ring[tcache_id], tcache_ptr - block_entry_ptr);
   host_instructions_updated(block_entry_ptr, tcache_ptr, 1);
