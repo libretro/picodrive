@@ -83,6 +83,10 @@ static uint64_t page_table[2] = {0, 0};
 #include <pico/pico_int.h>
 #include <pico/state.h>
 #include <pico/patch.h>
+#ifdef __SWITCH2__
+#include "switch2_jit.h"
+#include <cpu/drc/cmn.h> // DRC_TCACHE_SIZE
+#endif
 #include <pico/sound/mix.h>
 #include "../common/input_pico.h"
 #include "../common/version.h"
@@ -494,6 +498,8 @@ void *plat_mem_get_for_drc(size_t size)
    // For WiiU, a slice of RWX memory left from the exploit is used, see:
    // https://github.com/embercold/pcsx_rearmed/commit/af0453223
    mem = (void *)(0x01000000 - size);
+#elif defined __SWITCH2__
+   mem = switch2_jit_get(size);
 #elif defined __PS3__
    ps3mapi_process_page_allocate(sysProcessGetPid(), size, PAGE_SIZE_AUTO, 0x2F, 1, page_table);
    mem = (void *)page_table[0];
@@ -530,6 +536,9 @@ int plat_mem_set_exec(void *ptr, size_t size)
 
 #elif defined(VITA)
    ret = sceKernelOpenVMDomain();
+#elif defined(__SWITCH2__)
+   ret = 0; // JIT memory, already executable
+   (void)ptr; (void)size;
 #else
    ret = mprotect(ptr, size, PROT_READ | PROT_WRITE | PROT_EXEC);
    if (ret != 0 && log_cb)
@@ -2005,6 +2014,10 @@ static void update_variables(bool first_run)
    if(!ctr_svchack_successful)
       PicoIn.opt &= ~POPT_EN_DRC;
 #endif
+#if defined(__SWITCH2__) && defined(DRC_SH2)
+   if (!switch2_jit_get(DRC_TCACHE_SIZE))
+      PicoIn.opt &= ~POPT_EN_DRC;
+#endif
 
    var.value = NULL;
    var.key = "picodrive_fmchip";
@@ -2613,6 +2626,9 @@ void retro_init(void)
 #ifdef DRC_SH2
 #ifdef _3DS
    if (ctr_svchack_successful)
+#endif
+#ifdef __SWITCH2__
+   if (switch2_jit_get(DRC_TCACHE_SIZE))
 #endif
       PicoIn.opt |= POPT_EN_DRC;
 #endif
