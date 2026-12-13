@@ -1395,6 +1395,30 @@ static void set_memory_maps(void)
       mmaps.num_descriptors = sizeof(descs) / sizeof(descs[0]);
       environ_cb(RETRO_ENVIRONMENT_SET_MEMORY_MAPS, &mmaps);
    }
+   else if (PicoIn.AHW & PAHW_SMS)
+   {
+      /* virtual address using VDP_BIT for the VDP's memory, kept as the
+       * core keeps it: CRAM in MD layout, both in host byte order */
+      const size_t VDP_BIT = 1ULL << 31ULL;
+      const uint64_t mem = RETRO_MEMDESC_SYSTEM_RAM;
+      const uint64_t sav = RETRO_MEMDESC_SAVE_RAM;
+      const uint64_t vid = RETRO_MEMDESC_VIDEO_RAM;
+      struct retro_memory_map mmaps;
+      struct retro_memory_descriptor descs[] = {
+         { mem, PicoMem.zram,   0,           0xC000, 0, 0, 0x2000, "RAM" },
+         { vid, PicoMem.vramb,  0, VDP_BIT | 0x0000, 0, 0, 0x4000, "VRAM" },
+         { vid, PicoMem.cram,   0, VDP_BIT | 0x4000, 0, 0, 0x40,   "CRAM" },
+         { vid, Pico.video.reg, 0, VDP_BIT | 0x4100, 0, 0, 0x20,   "VDPREG" },
+         /* cartridge RAM where RetroAchievements looks for it */
+         { sav, Pico.sv.data,   0,          0x10000, 0, 0, Pico.sv.size, "CARTRAM" },
+      };
+
+      mmaps.descriptors = descs;
+      mmaps.num_descriptors = sizeof(descs) / sizeof(descs[0]);
+      if (Pico.sv.data == NULL || Pico.sv.size == 0)
+         mmaps.num_descriptors--;
+      environ_cb(RETRO_ENVIRONMENT_SET_MEMORY_MAPS, &mmaps);
+   }
 
    libretro_mem_AHW = PicoIn.AHW;
 }
