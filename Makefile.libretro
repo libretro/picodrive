@@ -324,6 +324,26 @@ else ifeq ($(platform), libnx)
 	STATIC_LINKING=1
 	STATIC_LINKING_LINK = 1
 
+# Nintendo Switch 2 (libounce): a shared object, made into an NRO by elf2nro
+else ifeq ($(platform), libounce)
+	include $(DEVKITPRO)/libounce/switch2_cpu.mk
+	CC = $(DEVKITPRO)/devkitA64/bin/aarch64-none-elf-gcc
+	CXX = $(DEVKITPRO)/devkitA64/bin/aarch64-none-elf-g++
+	AR = $(DEVKITPRO)/devkitA64/bin/aarch64-none-elf-ar
+	TARGET := $(TARGET_NAME)_libretro_$(platform).elf
+	ARCH = aarch64
+	fpic := $(SWITCH2_CPU) -mtp=soft -fPIC -ftls-model=initial-exec
+	# switch2vars.sh with OUNCE_SHARED=1 (the buildbot) has the specs in LDFLAGS
+	# already; given twice, the linker script is an error
+	SHARED := -shared $(if $(findstring switch_shared.specs,$(LDFLAGS)),,-specs=$(DEVKITPRO)/libounce/switch_shared.specs)
+	SHARED += -Wl,-soname,$(TARGET_NAME)_libretro_$(platform).nro -Wl,-Bsymbolic
+	SHARED += -Wl,--version-script=platform/libretro/link.T
+	# HAVE_LIBNX: libretro-common's mmap from malloc, no sys/mman.h
+	CFLAGS += -D__SWITCH__ -D__SWITCH2__ -DHAVE_LIBNX -DFAMEC_NO_GOTOS -I$(DEVKITPRO)/libounce/include -I$(DEVKITPRO)/portlibs/switch2/include
+	# the SH2 drc writes its code through libounce's Jit
+	# (platform/libretro/switch2_jit.c); the SVP drc is 32-bit ARM only
+	use_svpdrc = 0
+
 # QNX
 else ifeq ($(platform), qnx)
 	ARCH = arm
@@ -734,4 +754,10 @@ include Makefile
 
 ifeq ($(platform), osx)
 pico/cd/libchdr/src/libchdr_chd.o: CFLAGS += -D__MACTYPES__=1
+endif
+
+ifeq ($(platform), libounce)
+all: $(TARGET_NAME)_libretro_$(platform).nro
+$(TARGET_NAME)_libretro_$(platform).nro: $(TARGET)
+	$(DEVKITPRO)/tools/bin/elf2nro $< $@
 endif
