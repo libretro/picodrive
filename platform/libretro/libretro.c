@@ -168,6 +168,7 @@ static uint16_t pico_events;
 int pico_inp_mode;
 int pico_pen_x = 320/2, pico_pen_y = 240/2;
 static int pico_page;
+static int pico_pointer_seen;
 static int pico_w, pico_h;
 static char pico_overlay_path[PATH_MAX];
 static unsigned short *pico_overlay;
@@ -1676,6 +1677,7 @@ bool retro_load_game(const struct retro_game_info *info)
       break;
    }
 
+   pico_pointer_seen = 0;
    strncpy(pico_overlay_path, content_path, sizeof(pico_overlay_path)-4);
    if (PicoIn.AHW & PAHW_PICO)
       environ_cb(RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS, desc_pico);
@@ -2305,10 +2307,58 @@ void emu_pico_overlay(u16 *pd, int w, int h, int pitch)
 	}
 }
 
+/* Pico pen from libretro pointer and mouse input:
+ *   pointer 0 pressed - pen over the drawing pad (y 0x1fc-0x2f7)
+ *   pointer 1 pressed - pen over the storyware page (y 0x2f8-0x3f3), takes precedence
+ *   neither pressed   - pen out of range (bit 15 set, as "Pen Up")
+ *   x 0x03c-0x17c on either
+ *   mouse left: pen button, mouse right: red button, wheel: next/previous page
+ * Inactive until the frontend reports pointer or mouse input, so the d-pad pen
+ * and L/R page controls are unchanged for frontends that do not use it. */
+static void pico_pointer_input(void)
+{
+   int book = input_state_cb(0, RETRO_DEVICE_POINTER, 1, RETRO_DEVICE_ID_POINTER_PRESSED) != 0;
+   int idx = book ? 1 : 0;
+   int px = input_state_cb(0, RETRO_DEVICE_POINTER, idx, RETRO_DEVICE_ID_POINTER_X);
+   int py = input_state_cb(0, RETRO_DEVICE_POINTER, idx, RETRO_DEVICE_ID_POINTER_Y);
+   int left = input_state_cb(0, RETRO_DEVICE_MOUSE, 0, RETRO_DEVICE_ID_MOUSE_LEFT) != 0;
+   int right = input_state_cb(0, RETRO_DEVICE_MOUSE, 0, RETRO_DEVICE_ID_MOUSE_RIGHT) != 0;
+   int wheel_up = input_state_cb(0, RETRO_DEVICE_MOUSE, 0, RETRO_DEVICE_ID_MOUSE_WHEELUP) != 0;
+   int wheel_down = input_state_cb(0, RETRO_DEVICE_MOUSE, 0, RETRO_DEVICE_ID_MOUSE_WHEELDOWN) != 0;
+   int base = book ? 0x2f8 : 0x1fc;
+   int span = book ? (0x3f3-0x2f8) : (0x2f7-0x1fc);
+
+   if (!pico_pointer_seen)
+   {
+      if (!(book || px || py || left || right || wheel_up || wheel_down ||
+            input_state_cb(0, RETRO_DEVICE_POINTER, 0, RETRO_DEVICE_ID_POINTER_PRESSED)))
+         return;
+      pico_pointer_seen = 1;
+   }
+   PicoPicohw.pen_pos[0] = 0x03c + ((px + 0x7fff) * (0x17c-0x03c)) / 0xfffe;
+   PicoPicohw.pen_pos[1] = base + ((py + 0x7fff) * span) / 0xfffe;
+   if (!book && !input_state_cb(0, RETRO_DEVICE_POINTER, 0, RETRO_DEVICE_ID_POINTER_PRESSED))
+   {
+      PicoPicohw.pen_pos[0] |= 0x8000;
+      PicoPicohw.pen_pos[1] |= 0x8000;
+   }
+   if (left)
+      PicoIn.pad[0] |= 1 << GBTN_C;
+   if (right)
+      PicoIn.pad[0] |= 1 << GBTN_B;
+   if (wheel_down && PicoPicohw.page < 7)
+      PicoPicohw.page++;
+   if (wheel_up && PicoPicohw.page > 0)
+      PicoPicohw.page--;
+}
+
 void run_events_pico(unsigned int events)
 {
     int lim_x;
 
+    /* with pointer input active, pages follow the mouse wheel */
+    if (pico_pointer_seen)
+        events &= ~((1 << RETRO_DEVICE_ID_JOYPAD_L) | (1 << RETRO_DEVICE_ID_JOYPAD_R));
     if (events & (1 << RETRO_DEVICE_ID_JOYPAD_L)) {
 	PicoPicohw.page--;
 	if (PicoPicohw.page < 0)
@@ -2436,6 +2486,7 @@ void retro_run(void)
               (1 << RETRO_DEVICE_ID_JOYPAD_START));
        uint16_t new_ev = ev & ~pico_events;
        pico_events = ev;
+       pico_pointer_input();
        run_events_pico(new_ev);
    }
 
