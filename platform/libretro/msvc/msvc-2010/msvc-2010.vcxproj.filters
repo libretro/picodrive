@@ -264,6 +264,12 @@
     <ClCompile Include="..\..\..\..\pico\pico\xpcm.c">
       <Filter>Source Files\pico\pico</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\..\pico\pico\copera.c">
+      <Filter>Source Files\pico\pico</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\pico\sound\ymf262.c">
+      <Filter>Source Files\pico\sound</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\..\..\pico\pico\pico.c">
       <Filter>Source Files\pico\pico</Filter>
     </ClCompile>

@@ -150,6 +150,8 @@
       <ObjectFileName Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">$(IntDir)\pico\</ObjectFileName>
     </ClCompile>
     <ClCompile Include="..\..\..\..\pico\pico\xpcm.c" />
+    <ClCompile Include="..\..\..\..\pico\pico\copera.c" />
+    <ClCompile Include="..\..\..\..\pico\sound\ymf262.c" />
     <ClCompile Include="..\..\..\..\pico\sek.c" />
     <ClCompile Include="..\..\..\..\pico\sms.c" />
     <ClCompile Include="..\..\..\..\pico\sound\mix.c" />

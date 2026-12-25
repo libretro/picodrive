@@ -37,7 +37,7 @@ static int detect_media(const char *fname, const unsigned char *rom, unsigned in
 {
   static const short sms_offsets[] = { 0x7ff0, 0x3ff0, 0x1ff0 };
   static const char *sms_exts[] = { "sms", "gg", "sg", "sc" };
-  static const char *md_exts[] = { "gen", "smd", "md", "32x" };
+  static const char *md_exts[] = { "gen", "smd", "md", "32x", "ic1" };
   static const char *pico_exts[] = { "pco" };
   char buff0[512], buff[32];
   unsigned short *d16 = NULL;

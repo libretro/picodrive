@@ -110,6 +110,7 @@ DEFINES += NO_32X
 endif
 # Pico
 SRCS_COMMON += $(R)pico/pico/pico.c $(R)pico/pico/memory.c $(R)pico/pico/xpcm.c
+SRCS_COMMON += $(R)pico/pico/copera.c $(R)pico/sound/ymf262.c
 # carthw
 SRCS_COMMON += $(R)pico/carthw/carthw.c
 SRCS_COMMON += $(R)pico/carthw/eeprom_spi.c

@@ -876,6 +876,15 @@ PICO_INTERNAL void PicoInitPico(void);
 PICO_INTERNAL void PicoReratePico(void);
 PICO_INTERNAL int PicoPicoIrqAck(int level);
 
+// pico/copera.c
+extern int PicoCopera;
+void carthw_copera_startup(void);
+PICO_INTERNAL int  PicoCoperaIrqAck(void);
+PICO_INTERNAL void PicoCoperaLine(void);
+PICO_INTERNAL void PicoCoperaUpdate(short *buffer, int length, int stereo);
+PICO_INTERNAL void PicoCoperaReset(void);
+PICO_INTERNAL void PicoCoperaRerate(void);
+
 // pico/xpcm.c
 PICO_INTERNAL void PicoPicoPCMUpdate(short *buffer, int length, int stereo);
 PICO_INTERNAL void PicoPicoPCMResetN(int pin);
