@@ -191,8 +191,12 @@ PICO_INTERNAL void PicoPicoPCMIrqEn(int enable)
 // TODO need an interupt pending mask?
 PICO_INTERNAL int PicoPicoIrqAck(int level)
 {
-  return (PicoPicohw.fifo_bytes < FIFO_IRQ_THRESHOLD && level != xpcm.irqenable
+  int irq = (PicoPicohw.fifo_bytes < FIFO_IRQ_THRESHOLD && level != xpcm.irqenable
             ? xpcm.irqenable : 0);
+  // the Copera's sound hardware is on level 2, below the Pico PCM
+  if (!irq && PicoCopera)
+    irq = PicoCoperaIrqAck();
+  return irq;
 }
 
 

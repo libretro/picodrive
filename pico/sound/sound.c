@@ -509,6 +509,8 @@ static int PsndRender(int offset, int length)
     // always need to render sound for interrupts
     s16 *buf16 = PicoIn.sndOut ? PicoIn.sndOut + (pcmlen<<stereo) : NULL;
     PicoPicoPCMUpdate(buf16, length-pcmlen, stereo);
+    if (PicoCopera)
+      PicoCoperaUpdate(PicoIn.sndOut, length, stereo);
     return length;
   }
 

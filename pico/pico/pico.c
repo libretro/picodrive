@@ -19,6 +19,8 @@ PICO_INTERNAL void PicoReratePico(void)
 {
   PicoPicoPCMRerate();
   PicoPicohw.xpcm_ptr = PicoPicohw.xpcm_buffer + PicoPicohw.fifo_bytes;
+  if (PicoCopera)
+    PicoCoperaRerate();
 }
 
 static void PicoLinePico(void)
@@ -26,6 +28,8 @@ static void PicoLinePico(void)
   // update sound so that irq for FIFO refill is generated
   if ((PicoPicohw.fifo_bytes | !PicoPicoPCMBusyN()) && (Pico.m.scanline & 7) == 7)
     PsndDoPCM(cycles_68k_to_z80(SekCyclesDone() - Pico.t.m68c_frame_start));
+  if (PicoCopera)
+    PicoCoperaLine();
 }
 
 static void PicoResetPico(void)
@@ -49,6 +53,14 @@ static void PicoResetPico(void)
     case 1: PicoPicohw.r1 = 0x00; break; // JP PAL
     case 2: PicoPicohw.r1 = 0x60; break; // US
     case 3: PicoPicohw.r1 = 0x20; break; // EU
+  }
+
+  if (PicoCopera) {
+    // the Copera was sold in Japan only, and its cartridges have no header
+    Pico.m.pal = 0;
+    PicoPicohw.r1 = 0x40;
+    PicoCoperaReset();
+    PicoCoperaRerate();
   }
 }
 

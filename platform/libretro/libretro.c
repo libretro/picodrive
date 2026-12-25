@@ -632,7 +632,7 @@ void lprintf(const char *fmt, ...)
 /* libretro */
 bool libretro_supports_bitmasks = false;
 
-#define EXTENSIONS "bin|gen|smd|md|32x|cue|iso|chd|m3u|sms|gg|sg|sc|68k|sgd|pco|vgm|vgz"
+#define EXTENSIONS "bin|gen|smd|md|32x|cue|iso|chd|m3u|sms|gg|sg|sc|68k|sgd|pco|ic1|vgm|vgz"
 
 void retro_set_environment(retro_environment_t cb)
 {
